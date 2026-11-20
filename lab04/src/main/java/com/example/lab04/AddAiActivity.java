@@ -2,6 +2,7 @@ package com.example.lab04;
 
 import android.annotation.SuppressLint;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -32,6 +33,8 @@ public class AddAiActivity extends AppCompatActivity {
         TextView tvCapacityLabel = findViewById(R.id.tvCapacityLabel);
         SeekBar sbCapacityCc = findViewById(R.id.sbCapacityCc);
         RadioGroup rgEngineType = findViewById(R.id.rgEngineTypeAi);
+        RadioButton rb2Stroke = findViewById(R.id.rb2StrokeAi);
+        RadioButton rb4Stroke = findViewById(R.id.rb4StrokeAi);
         Switch swElectric = findViewById(R.id.swElectricAi);
         CheckBox cbABS = findViewById(R.id.cbABSAi);
         RatingBar rbRating = findViewById(R.id.rbRatingAi);
@@ -40,16 +43,15 @@ public class AddAiActivity extends AppCompatActivity {
         Button btnCancel = findViewById(R.id.btnCancelAi);
         Button btnSave = findViewById(R.id.btnSaveAi);
 
-        String[] categories = {"Supersport", "Adventure Touring", "Naked", "Cruiser", "Enduro"};
+        String[] categories = {"Supersport", "Adventure Touring", "Naked", "Cruiser", "Enduro", "Sport", "Off-Road", "Scooter"};
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, categories);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spCategory.setAdapter(adapter);
 
-        // Actualizează textul în cm³ pe măsură ce miști SeekBar-ul
         sbCapacityCc.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                int cc = Math.max(progress, 50); // Minim 50 cm³
+                int cc = Math.max(progress, 50);
                 tvCapacityLabel.setText("Engine Displacement: " + cc + " cm³");
             }
             @Override
@@ -67,6 +69,39 @@ public class AddAiActivity extends AppCompatActivity {
             }
         });
 
+        Bundle extras = getIntent().getExtras();
+        if (extras != null && extras.containsKey("edit_bike")) {
+            MotorBike bikeToEdit;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                bikeToEdit = extras.getParcelable("edit_bike", MotorBike.class);
+            } else {
+                bikeToEdit = extras.getParcelable("edit_bike");
+            }
+
+            if (bikeToEdit != null) {
+                btnSave.setText("UPDATE CONFIGURATION");
+                etBrand.setText(bikeToEdit.getBrand());
+                etWeightKg.setText(String.valueOf(bikeToEdit.getWeightKg()));
+                for (int i = 0; i < categories.length; i++) {
+                    if (categories[i].equals(bikeToEdit.getCategory())) {
+                        spCategory.setSelection(i);
+                        break;
+                    }
+                }
+
+                swElectric.setChecked(bikeToEdit.isElectric());
+                cbABS.setChecked(bikeToEdit.hasABS());
+                sbCapacityCc.setProgress(bikeToEdit.getEngineCapacityCc());
+                rbRating.setRating(bikeToEdit.getRating());
+
+                if ("2-Stroke".equals(bikeToEdit.getEngineType())) {
+                    rb2Stroke.setChecked(true);
+                } else {
+                    rb4Stroke.setChecked(true);
+                }
+            }
+        }
+
         btnReset.setOnClickListener(v -> {
             etBrand.setText("");
             etWeightKg.setText("");
@@ -75,7 +110,7 @@ public class AddAiActivity extends AppCompatActivity {
             swElectric.setChecked(false);
             cbABS.setChecked(true);
             rbRating.setRating(4.5f);
-            Toast.makeText(this, "Form reset to defaults", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Form reset", Toast.LENGTH_SHORT).show();
         });
 
         btnCancel.setOnClickListener(v -> finish());
@@ -104,11 +139,11 @@ public class AddAiActivity extends AppCompatActivity {
             String engineType = isElectric ? "Electric Motor" : selectedRb.getText().toString();
             float rating = rbRating.getRating();
 
-            MotorBike newBike = new MotorBike(brand, category, isElectric, hasABS, engineType, rating, capacityCc, weightKg);
+            MotorBike resultBike = new MotorBike(brand, category, isElectric, hasABS, engineType, rating, capacityCc, weightKg);
 
             Intent resultIntent = new Intent();
             Bundle bundle = new Bundle();
-            bundle.putParcelable("new_bike", newBike);
+            bundle.putParcelable("new_bike", resultBike);
             resultIntent.putExtras(bundle);
 
             setResult(RESULT_OK, resultIntent);

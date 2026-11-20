@@ -65,6 +65,15 @@ public class MotorBike implements Parcelable {
         dest.writeDouble(weightKg);
     }
 
+    public String getBrand() { return brand; }
+    public String getCategory() { return category; }
+    public boolean isElectric() { return isElectric; }
+    public boolean hasABS() { return hasABS; }
+    public String getEngineType() { return engineType; }
+    public float getRating() { return rating; }
+    public int getEngineCapacityCc() { return engineCapacityCc; }
+    public double getWeightKg() { return weightKg; }
+
     @Override
     public String toString() {
         return brand + " (" + category + ") - " + engineCapacityCc + " cm³, " + weightKg + " kg" +
