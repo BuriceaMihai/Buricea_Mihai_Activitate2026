@@ -30,11 +30,11 @@ public class GalleryActivity extends AppCompatActivity {
         ListView lvImages = findViewById(R.id.lvGallery);
 
         List<String> linkuriImagini = new ArrayList<>();
-        linkuriImagini.add("https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Yamaha_YZF-R1_2015.jpg/640px-Yamaha_YZF-R1_2015.jpg");
-        linkuriImagini.add("https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Ducati_Panigale_V4_S.jpg/640px-Ducati_Panigale_V4_S.jpg");
-        linkuriImagini.add("https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Kawasaki_Ninja_H2_2015.jpg/640px-Kawasaki_Ninja_H2_2015.jpg");
-        linkuriImagini.add("https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/BMW_S1000RR_Studio.JPG/640px-BMW_S1000RR_Studio.JPG");
-        linkuriImagini.add("https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Honda_CBR1000RR_2008.jpg/640px-Honda_CBR1000RR_2008.jpg");
+        linkuriImagini.add("https://images.pexels.com/photos/2626665/pexels-photo-2626665.jpeg?auto=compress&cs=tinysrgb&w=600");
+        linkuriImagini.add("https://images.pexels.com/photos/2116475/pexels-photo-2116475.jpeg?auto=compress&cs=tinysrgb&w=600");
+        linkuriImagini.add("https://images.pexels.com/photos/12970257/pexels-photo-12970257.jpeg?auto=compress&cs=tinysrgb&w=600");
+        linkuriImagini.add("https://images.pexels.com/photos/1715184/pexels-photo-1715184.jpeg?auto=compress&cs=tinysrgb&w=600");
+        linkuriImagini.add("https://images.pexels.com/photos/2611691/pexels-photo-2611691.jpeg?auto=compress&cs=tinysrgb&w=600");
 
         List<String> texteDescriptive = new ArrayList<>();
         texteDescriptive.add("Yamaha YZF-R1 (998 cm³, 200 kg)");
@@ -61,8 +61,22 @@ public class GalleryActivity extends AppCompatActivity {
                 try {
                     URL url = new URL(urlString);
                     HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-                    connection.setRequestProperty("User-Agent", "Mozilla/5.0");
+                    connection.setConnectTimeout(8000);
+                    connection.setReadTimeout(8000);
+                    connection.setInstanceFollowRedirects(true);
+                    connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
                     connection.connect();
+
+                    int status = connection.getResponseCode();
+                    if (status == HttpURLConnection.HTTP_MOVED_TEMP || status == HttpURLConnection.HTTP_MOVED_PERM || status == 307) {
+                        String redirectUrl = connection.getHeaderField("Location");
+                        connection = (HttpURLConnection) new URL(redirectUrl).openConnection();
+                        connection.setConnectTimeout(8000);
+                        connection.setReadTimeout(8000);
+                        connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+                        connection.connect();
+                    }
+
                     InputStream inputStream = connection.getInputStream();
                     bmp = BitmapFactory.decodeStream(inputStream);
                 } catch (Exception e) {
@@ -72,6 +86,7 @@ public class GalleryActivity extends AppCompatActivity {
             }
 
             handler.post(() -> {
+                itemList.clear();
                 for (int i = 0; i < linkuriImagini.size(); i++) {
                     itemList.add(new BikeGalleryItem(
                             texteDescriptive.get(i),

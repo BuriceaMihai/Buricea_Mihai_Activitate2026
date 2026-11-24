@@ -34,6 +34,13 @@
         android:id="@+id/btnViewList"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="View MotorBike List" />
+        android:text="View MotorBike List"
+        android:layout_marginBottom="12dp"/>
+
+    <Button
+        android:id="@+id/btnViewGallery"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="View Bike Gallery" />
 
 </LinearLayout>

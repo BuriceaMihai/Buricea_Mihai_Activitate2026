@@ -70,6 +70,12 @@ public class MainActivity extends AppCompatActivity {
             intent.putParcelableArrayListExtra("bike_list", bikeList);
             startActivity(intent);
         });
+
+        Button btnViewGallery = findViewById(R.id.btnViewGallery);
+        btnViewGallery.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, GalleryActivity.class);
+            startActivity(intent);
+        });
     }
 
     @SuppressLint("SetTextI18n")
