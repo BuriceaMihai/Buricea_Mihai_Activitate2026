@@ -25,3 +25,4 @@ dependencyResolutionManagement {
 rootProject.name = "BuriceaMihai"
 include(":lab2-3")
 include(":lab04")
+include(":lab09")
