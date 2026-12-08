@@ -20,7 +20,8 @@ import java.util.concurrent.Executors;
 
 public class GalleryActivity extends AppCompatActivity {
 
-    private List<BikeGalleryItem> itemList = new ArrayList<>();
+    private final List<BikeGalleryItem> itemList = new ArrayList<>();
+    private ExecutorService executor;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -50,7 +51,7 @@ public class GalleryActivity extends AppCompatActivity {
         linkuriWeb.add("https://en.wikipedia.org/wiki/BMW_S1000RR");
         linkuriWeb.add("https://en.wikipedia.org/wiki/Honda_CBR1000RR");
 
-        ExecutorService executor = Executors.newSingleThreadExecutor();
+        executor = Executors.newSingleThreadExecutor();
         Handler handler = new Handler(Looper.getMainLooper());
 
         executor.execute(() -> {
@@ -58,9 +59,11 @@ public class GalleryActivity extends AppCompatActivity {
 
             for (String urlString : linkuriImagini) {
                 Bitmap bmp = null;
+                HttpURLConnection connection = null;
+                InputStream inputStream = null;
                 try {
                     URL url = new URL(urlString);
-                    HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+                    connection = (HttpURLConnection) url.openConnection();
                     connection.setConnectTimeout(8000);
                     connection.setReadTimeout(8000);
                     connection.setInstanceFollowRedirects(true);
@@ -70,22 +73,36 @@ public class GalleryActivity extends AppCompatActivity {
                     int status = connection.getResponseCode();
                     if (status == HttpURLConnection.HTTP_MOVED_TEMP || status == HttpURLConnection.HTTP_MOVED_PERM || status == 307) {
                         String redirectUrl = connection.getHeaderField("Location");
-                        connection = (HttpURLConnection) new URL(redirectUrl).openConnection();
-                        connection.setConnectTimeout(8000);
-                        connection.setReadTimeout(8000);
-                        connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
-                        connection.connect();
+                        if (redirectUrl != null && !redirectUrl.isEmpty()) {
+                            connection.disconnect();
+                            connection = (HttpURLConnection) new URL(redirectUrl).openConnection();
+                            connection.setConnectTimeout(8000);
+                            connection.setReadTimeout(8000);
+                            connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+                            connection.connect();
+                        }
                     }
 
-                    InputStream inputStream = connection.getInputStream();
+                    inputStream = connection.getInputStream();
                     bmp = BitmapFactory.decodeStream(inputStream);
                 } catch (Exception e) {
                     e.printStackTrace();
+                } finally {
+                    if (inputStream != null) {
+                        try {
+                            inputStream.close();
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    if (connection != null) {
+                        connection.disconnect();
+                    }
                 }
                 downloadedImages.add(bmp);
             }
 
             handler.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
                 itemList.clear();
                 for (int i = 0; i < linkuriImagini.size(); i++) {
                     itemList.add(new BikeGalleryItem(
@@ -95,16 +112,25 @@ public class GalleryActivity extends AppCompatActivity {
                     ));
                 }
 
-                GalleryAdapter adapter = new GalleryAdapter(itemList, getApplicationContext(), R.layout.item_gallery);
+                GalleryAdapter adapter = new GalleryAdapter(itemList, GalleryActivity.this, R.layout.item_gallery);
                 lvImages.setAdapter(adapter);
             });
         });
 
         lvImages.setOnItemClickListener((parent, view, position, id) -> {
+            if (position < 0 || position >= itemList.size()) return;
             String linkToOpen = itemList.get(position).getLink();
             Intent intent = new Intent(GalleryActivity.this, WebActivity.class);
             intent.putExtra("web_url", linkToOpen);
             startActivity(intent);
         });
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (executor != null) {
+            executor.shutdownNow();
+        }
     }
 }

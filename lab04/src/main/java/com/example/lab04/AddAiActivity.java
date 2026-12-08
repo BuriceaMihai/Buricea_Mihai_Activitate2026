@@ -21,6 +21,8 @@ import androidx.appcompat.app.AppCompatActivity;
 
 public class AddAiActivity extends AppCompatActivity {
 
+    private MotorBike bikeToEdit = null;
+
     @SuppressLint("SetTextI18n")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -71,10 +73,10 @@ public class AddAiActivity extends AppCompatActivity {
 
         Bundle extras = getIntent().getExtras();
         if (extras != null && extras.containsKey("edit_bike")) {
-            MotorBike bikeToEdit;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 bikeToEdit = extras.getParcelable("edit_bike", MotorBike.class);
             } else {
+                //noinspection deprecation
                 bikeToEdit = extras.getParcelable("edit_bike");
             }
 
@@ -89,9 +91,16 @@ public class AddAiActivity extends AppCompatActivity {
                     }
                 }
 
-                swElectric.setChecked(bikeToEdit.isElectric());
-                cbABS.setChecked(bikeToEdit.hasABS());
                 sbCapacityCc.setProgress(bikeToEdit.getEngineCapacityCc());
+                swElectric.setChecked(bikeToEdit.isElectric());
+                sbCapacityCc.setEnabled(!bikeToEdit.isElectric());
+                if (bikeToEdit.isElectric()) {
+                    tvCapacityLabel.setText("Engine Displacement: 0 cm³ (Electric)");
+                } else {
+                    int cc = Math.max(bikeToEdit.getEngineCapacityCc(), 50);
+                    tvCapacityLabel.setText("Engine Displacement: " + cc + " cm³");
+                }
+                cbABS.setChecked(bikeToEdit.hasABS());
                 rbRating.setRating(bikeToEdit.getRating());
 
                 if ("2-Stroke".equals(bikeToEdit.getEngineType())) {
@@ -128,26 +137,47 @@ public class AddAiActivity extends AppCompatActivity {
                 return;
             }
 
-            double weightKg = Double.parseDouble(weightStr);
+            double weightKg;
+            try {
+                weightKg = Double.parseDouble(weightStr);
+            } catch (NumberFormatException e) {
+                etWeightKg.setError("Enter a valid weight!");
+                return;
+            }
             String category = spCategory.getSelectedItem().toString();
             boolean isElectric = swElectric.isChecked();
             boolean hasABS = cbABS.isChecked();
             int capacityCc = isElectric ? 0 : Math.max(sbCapacityCc.getProgress(), 50);
 
             int selectedId = rgEngineType.getCheckedRadioButtonId();
-            RadioButton selectedRb = findViewById(selectedId);
-            String engineType = isElectric ? "Electric Motor" : selectedRb.getText().toString();
+            RadioButton selectedRb = selectedId != -1 ? findViewById(selectedId) : null;
+            String strokeType = selectedRb != null ? selectedRb.getText().toString() : "4-Stroke";
+            String engineType = isElectric ? "Electric Motor" : strokeType;
             float rating = rbRating.getRating();
 
             MotorBike resultBike = new MotorBike(brand, category, isElectric, hasABS, engineType, rating, capacityCc, weightKg);
 
-            Intent resultIntent = new Intent();
-            Bundle bundle = new Bundle();
-            bundle.putParcelable("new_bike", resultBike);
-            resultIntent.putExtras(bundle);
+            btnSave.setEnabled(false);
+            MotorBikeDatabase.databaseExecutor.execute(() -> {
+                MotorBikeDao dao = MotorBikeDatabase.getInstance(getApplicationContext()).motorBikeDao();
+                if (bikeToEdit != null && bikeToEdit.getId() > 0) {
+                    resultBike.setId(bikeToEdit.getId());
+                    dao.update(resultBike);
+                } else {
+                    long id = dao.insert(resultBike);
+                    resultBike.setId((int) id);
+                }
 
-            setResult(RESULT_OK, resultIntent);
-            finish();
+                runOnUiThread(() -> {
+                    Intent resultIntent = new Intent();
+                    Bundle bundle = new Bundle();
+                    bundle.putParcelable("new_bike", resultBike);
+                    resultIntent.putExtras(bundle);
+
+                    setResult(RESULT_OK, resultIntent);
+                    finish();
+                });
+            });
         });
     }
 }

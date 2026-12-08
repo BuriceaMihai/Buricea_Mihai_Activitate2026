@@ -19,6 +19,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvResult;
     public static ArrayList<MotorBike> bikeList = new ArrayList<>();
     private ActivityResultLauncher<Intent> launcher;
+    private MotorBike lastAddedBike;
 
     @SuppressLint("SetTextI18n")
     @Override
@@ -46,9 +47,10 @@ public class MainActivity extends AppCompatActivity {
                             }
 
                             if (bike != null) {
+                                lastAddedBike = bike;
                                 bikeList.add(bike);
-                                tvResult.setText("Last Added:\n" + bike.toString() + "\n\nTotal in list: " + bikeList.size());
                                 Toast.makeText(this, "MotorBike added!", Toast.LENGTH_SHORT).show();
+                                refreshDbCount();
                             }
                         }
                     }
@@ -78,12 +80,27 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    @SuppressLint("SetTextI18n")
     @Override
     protected void onResume() {
         super.onResume();
-        if (bikeList.isEmpty()) {
-            tvResult.setText("Total MotorBikes: 0");
-        }
+        refreshDbCount();
+    }
+
+    @SuppressLint("SetTextI18n")
+    private void refreshDbCount() {
+        MotorBikeDatabase.databaseExecutor.execute(() -> {
+            int dbCount = MotorBikeDatabase.getInstance(getApplicationContext())
+                    .motorBikeDao()
+                    .getCount();
+
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (lastAddedBike != null) {
+                    tvResult.setText("Last Added:\n" + lastAddedBike.toString() + "\n\nTotal in DB: " + dbCount);
+                } else {
+                    tvResult.setText("Total MotorBikes in DB: " + dbCount);
+                }
+            });
+        });
     }
 }

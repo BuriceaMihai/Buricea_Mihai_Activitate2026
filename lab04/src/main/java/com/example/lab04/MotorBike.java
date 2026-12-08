@@ -3,7 +3,14 @@ package com.example.lab04;
 import android.os.Parcel;
 import android.os.Parcelable;
 
+import androidx.room.Entity;
+import androidx.room.Ignore;
+import androidx.room.PrimaryKey;
+
+@Entity(tableName = "motorbikes")
 public class MotorBike implements Parcelable {
+    @PrimaryKey(autoGenerate = true)
+    private int id;
     private String brand;
     private String category;
     private boolean isElectric;
@@ -25,7 +32,9 @@ public class MotorBike implements Parcelable {
         this.weightKg = weightKg;
     }
 
+    @Ignore
     protected MotorBike(Parcel in) {
+        id = in.readInt();
         brand = in.readString();
         category = in.readString();
         isElectric = in.readByte() != 0;
@@ -55,6 +64,7 @@ public class MotorBike implements Parcelable {
 
     @Override
     public void writeToParcel(Parcel dest, int flags) {
+        dest.writeInt(id);
         dest.writeString(brand);
         dest.writeString(category);
         dest.writeByte((byte) (isElectric ? 1 : 0));
@@ -65,14 +75,25 @@ public class MotorBike implements Parcelable {
         dest.writeDouble(weightKg);
     }
 
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
+
     public String getBrand() { return brand; }
+    public void setBrand(String brand) { this.brand = brand; }
     public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
     public boolean isElectric() { return isElectric; }
+    public void setElectric(boolean electric) { isElectric = electric; }
     public boolean hasABS() { return hasABS; }
+    public void setHasABS(boolean hasABS) { this.hasABS = hasABS; }
     public String getEngineType() { return engineType; }
+    public void setEngineType(String engineType) { this.engineType = engineType; }
     public float getRating() { return rating; }
+    public void setRating(float rating) { this.rating = rating; }
     public int getEngineCapacityCc() { return engineCapacityCc; }
+    public void setEngineCapacityCc(int engineCapacityCc) { this.engineCapacityCc = engineCapacityCc; }
     public double getWeightKg() { return weightKg; }
+    public void setWeightKg(double weightKg) { this.weightKg = weightKg; }
 
     @Override
     public String toString() {

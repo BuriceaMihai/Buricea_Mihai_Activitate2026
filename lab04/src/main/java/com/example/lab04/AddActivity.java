@@ -43,19 +43,29 @@ public class AddActivity extends AppCompatActivity {
             boolean hasABS = cbABS.isChecked();
 
             int selectedId = rgEngineType.getCheckedRadioButtonId();
-            RadioButton selectedRb = findViewById(selectedId);
-            String engineType = selectedRb.getText().toString();
+            RadioButton selectedRb = selectedId != -1 ? findViewById(selectedId) : null;
+            String engineType = selectedRb != null ? selectedRb.getText().toString() : "2-Stroke";
             float rating = rbRating.getRating();
 
             MotorBike newBike = new MotorBike(brand, category, isElectric, hasABS, engineType, rating, 500, 180.0);
 
-            Intent resultIntent = new Intent();
-            Bundle bundle = new Bundle();
-            bundle.putParcelable("new_bike", newBike);
-            resultIntent.putExtras(bundle);
+            btnSave.setEnabled(false);
+            MotorBikeDatabase.databaseExecutor.execute(() -> {
+                long id = MotorBikeDatabase.getInstance(getApplicationContext())
+                        .motorBikeDao()
+                        .insert(newBike);
+                newBike.setId((int) id);
 
-            setResult(RESULT_OK, resultIntent);
-            finish();
+                runOnUiThread(() -> {
+                    Intent resultIntent = new Intent();
+                    Bundle bundle = new Bundle();
+                    bundle.putParcelable("new_bike", newBike);
+                    resultIntent.putExtras(bundle);
+
+                    setResult(RESULT_OK, resultIntent);
+                    finish();
+                });
+            });
         });
     }
 }
